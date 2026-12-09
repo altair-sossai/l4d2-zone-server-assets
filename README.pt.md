@@ -8,7 +8,6 @@ Arquivos estáticos usados pelo [l4d2-zone-server](https://github.com/altair-sos
 |--------------|---------------------------------------------------|-----------------------------------------------------------|
 | `models/`    | `models/`                                         | `fastdl/models/`                                          |
 | `materials/` | `materials/`                                      | `fastdl/materials/`                                       |
-| `sound/`     | `sound/`                                          | `fastdl/sound/`                                           |
 | `fastdl/`    | —                                                 | `fastdl/`                                                 |
 | `assets/`    | —                                                 | `assets/`                                                 |
 
@@ -16,21 +15,20 @@ Arquivos estáticos usados pelo [l4d2-zone-server](https://github.com/altair-sos
   - `models/l4d2br/weapons/<weapon>/` tem um view model (`v.*`) e um world model (`w.*`) combinados por arma, com uma skin family por skin. Toda arma (as seis armas de fogo e as nove armas brancas) começa com as families do modelo original, então uma arma sem skin fica com a cara original também no modelo combinado.
   - `materials/models/l4d2br/weapons/<weapon>_<workshopId>/` tem as texturas de uma skin.
   - `materials/decals/l4d2br/` tem os decals do plugin `map-decals`.
-- `sound/` também precisa existir no servidor e no FastDL: `sound/l4d2br/fun/` tem os sons do plugin `l4d2_fun_sounds` (MP3 ou WAV PCM 16 bits a 44,1 kHz, com poucos segundos), listados no `configs/l4d2_fun_sounds.cfg` dele.
 - `fastdl/` tem arquivos que só os clientes baixam: os sprites de patente do `l4d2_show_patent_icon` (`materials/sprites/`) e uma cópia dos decals. O conteúdo vai para a raiz do FastDL, junto de `models/` e `materials/`.
 - `assets/` tem as páginas de MOTD e de host (`motd.html`, `host.html`), as imagens que elas mostram (`.jpeg`) e os arquivos-fonte do Photoshop (`.psd`).
 - `assets/skin-shots/<skin>/` tem as fotos in-game de cada skin de arma mostradas na loja do site, feitas com o [l4d2-screenshot-studio](https://github.com/altair-sossai/l4d2-screenshot-studio). Cada skin tem seis fotos (`1` em primeira pessoa, `2` a `4` no chão, `5` e `6` em terceira pessoa) em AVIF e WebP: `N` mantém a resolução do print (1600×900), `N-thumb` tem 320×180 e `N-card` (fotos 1, 5 e 6) é um quadrado de 540 px para o card da loja. Elas são servidas com cache de um ano, então uma skin cujas fotos forem refeitas precisa ter a versão `shots` aumentada no `skins.json` do site.
 
-O `.gitattributes` normaliza os arquivos de texto (`.vmt`, `.html`) para LF e mantém modelos, texturas, imagens e sons como binários; é isso que o servidor e o FastDL recebem.
+O `.gitattributes` normaliza os arquivos de texto (`.vmt`, `.html`) para LF e mantém modelos, texturas e imagens como binários; é isso que o servidor e o FastDL recebem.
 
 ## Usando os arquivos no seu próprio servidor
 
 ### Servidor de jogo
 
-Copie `models/`, `materials/` e `sound/` para a pasta do jogo (a que tem o `gameinfo.txt`), por exemplo:
+Copie `models/` e `materials/` para a pasta do jogo (a que tem o `gameinfo.txt`), por exemplo:
 
 ```bash
-rsync -a models materials sound <user>@<server-host>:<game-folder>/
+rsync -a models materials <user>@<server-host>:<game-folder>/
 ```
 
 O playbook `ansible/setup-server.yml` do l4d2-zone-server faz a mesma cópia quando um servidor é montado pela primeira vez (o cabeçalho dele diz que ainda não foi testado num servidor real). `fastdl/` e `assets/` não são copiados para o servidor.
@@ -45,10 +43,10 @@ Os clientes baixam de `sv_downloadurl`, que o l4d2-zone-server define em `cfg/se
 sm_cvar sv_downloadurl "https://<your-fastdl-host>/<path>"
 ```
 
-A URL precisa apontar para uma pasta organizada como a pasta do jogo: `models/`, `materials/` e `sound/` deste repositório, mais o conteúdo de `fastdl/` mesclado na mesma raiz. Os arquivos são servidos sem compressão (sem `.bz2`). Qualquer host HTTP estático serve, por exemplo:
+A URL precisa apontar para uma pasta organizada como a pasta do jogo: `models/` e `materials/` deste repositório, mais o conteúdo de `fastdl/` mesclado na mesma raiz. Os arquivos são servidos sem compressão (sem `.bz2`). Qualquer host HTTP estático serve, por exemplo:
 
 ```bash
-rsync -a models materials sound <user>@<web-host>:<web-root>/fastdl/
+rsync -a models materials <user>@<web-host>:<web-root>/fastdl/
 rsync -a fastdl/ <user>@<web-host>:<web-root>/fastdl/
 ```
 
@@ -69,9 +67,9 @@ O l4d2-zone-server define `motdfile "motd.txt"` e `hostfile "host.txt"`; cada um
 
 O pipeline em `azure-pipelines.yml` (Azure DevOps) roda a cada push na `main`:
 
-1. empacota `models/`, `materials/` e `sound/` em arquivos `.tar.gz`;
-2. envia esses arquivos por SSH para `remoteTempFolder` e os extrai em `gameFolder/models`, `gameFolder/materials` e `gameFolder/sound`;
-3. sincroniza `assets/skin-shots/` (com o cache de um ano) e o resto de `assets/` com o container `assets`, e `fastdl/`, `models/`, `materials/` e `sound/` com o container `fastdl`.
+1. empacota `models/` e `materials/` em arquivos `.tar.gz`;
+2. envia esses arquivos por SSH para `remoteTempFolder` e os extrai em `gameFolder/models` e `gameFolder/materials`;
+3. sincroniza `assets/skin-shots/` (com o cache de um ano) e o resto de `assets/` com o container `assets`, e `fastdl/`, `models/` e `materials/` com o container `fastdl`.
 
 A cópia para o servidor envia todos os arquivos em toda execução; a sincronização dos blobs envia só os arquivos novos ou alterados. Nenhuma das etapas apaga nada, então um arquivo removido do repositório também precisa ser removido à mão da pasta do jogo e do storage.
 
