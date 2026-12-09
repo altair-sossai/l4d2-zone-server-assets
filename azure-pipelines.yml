@@ -20,7 +20,8 @@ stages:
               mkdir -p $(Build.ArtifactStagingDirectory)/packages
               tar -czf $(Build.ArtifactStagingDirectory)/packages/models.tar.gz -C $(Build.Repository.LocalPath)/models .
               tar -czf $(Build.ArtifactStagingDirectory)/packages/materials.tar.gz -C $(Build.Repository.LocalPath)/materials .
-            displayName: "📦 Compress models and materials into .tar.gz files"
+              tar -czf $(Build.ArtifactStagingDirectory)/packages/sound.tar.gz -C $(Build.Repository.LocalPath)/sound .
+            displayName: "📦 Compress models, materials and sounds into .tar.gz files"
 
           - task: SSH@0
             displayName: "🧹 Prepare remote temp folder"
@@ -43,14 +44,15 @@ stages:
               readyTimeout: "20000"
 
           - task: SSH@0
-            displayName: "🛠️ Extract models and materials on server"
+            displayName: "🛠️ Extract models, materials and sounds on server"
             inputs:
               sshEndpoint: $(sshServiceConnection)
               readyTimeout: "20000"
               commands: |
-                mkdir -p $(gameFolder)/models $(gameFolder)/materials
+                mkdir -p $(gameFolder)/models $(gameFolder)/materials $(gameFolder)/sound
                 tar -xzf $(remoteTempFolder)/models.tar.gz -C $(gameFolder)/models
                 tar -xzf $(remoteTempFolder)/materials.tar.gz -C $(gameFolder)/materials
+                tar -xzf $(remoteTempFolder)/sound.tar.gz -C $(gameFolder)/sound
                 rm -f $(remoteTempFolder)/*.tar.gz
 
           - task: AzureCLI@2
@@ -70,3 +72,4 @@ stages:
                 $sync --container fastdl --source "$root/fastdl"
                 $sync --container fastdl --source "$root/models" --prefix models
                 $sync --container fastdl --source "$root/materials" --prefix materials
+                $sync --container fastdl --source "$root/sound" --prefix sound
